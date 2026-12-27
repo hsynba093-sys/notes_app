@@ -45,7 +45,6 @@ class AppProvider extends ChangeNotifier {
       'notify': 'تذكير',
       'notify_none': 'بدون تذكير',
       'notify_set': 'وقت التذكير',
-      'pick_time': 'اختر وقت التذكير',
     };
     final en = {
       'app_title': 'My Notes',
@@ -66,7 +65,6 @@ class AppProvider extends ChangeNotifier {
       'notify': 'Remind',
       'notify_none': 'No reminder',
       'notify_set': 'Reminder time',
-      'pick_time': 'Pick reminder time',
     };
     return (language == 'ar' ? ar[key] : en[key]) ?? key;
   }
@@ -128,8 +126,8 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> addNote(Note n) async {
     notes.add(n);
+    await saveData(); // ✅ حفظ أولاً
     await _scheduleIfNeeded(n);
-    await saveData();
     notifyListeners();
   }
 
@@ -137,8 +135,8 @@ class AppProvider extends ChangeNotifier {
     final i = notes.indexWhere((e) => e.id == n.id);
     if (i != -1) {
       notes[i] = n;
+      await saveData(); // ✅ حفظ أولاً
       await _scheduleIfNeeded(n);
-      await saveData();
       notifyListeners();
     }
   }
