@@ -12,28 +12,54 @@ class AppProvider extends ChangeNotifier {
   List<Note> trash = [];
   bool darkMode = false;
   String language = 'ar';
+  String searchTerm = '';
 
-  // ===== الترجمة =====
+  List<Note> get filteredNotes {
+    if (searchTerm.trim().isEmpty) return notes;
+    final term = searchTerm.toLowerCase();
+    return notes.where((n) =>
+      n.title.toLowerCase().contains(term) ||
+      n.content.toLowerCase().contains(term)).toList();
+  }
+
   String t(String key) {
     final ar = {
       'app_title': 'ملاحظاتي',
       'add_note': 'ملاحظة جديدة',
+      'edit_note': 'تعديل ملاحظة',
       'title': 'العنوان',
       'content': 'المحتوى',
       'cancel': 'إلغاء',
       'save': 'حفظ',
       'no_notes': 'لا توجد ملاحظات',
       'no_content': 'بدون محتوى',
+      'trash': 'سلة المحذوفات',
+      'empty_trash': 'السلة فارغة',
+      'restore': 'استعادة',
+      'delete_forever': 'حذف نهائي',
+      'empty_all': 'تفريغ السلة',
+      'search': 'ابحث...',
+      'saved': 'المحفوظة',
+      'loved': 'المفضلة',
     };
     final en = {
       'app_title': 'My Notes',
       'add_note': 'New Note',
+      'edit_note': 'Edit Note',
       'title': 'Title',
       'content': 'Content',
       'cancel': 'Cancel',
       'save': 'Save',
       'no_notes': 'No notes',
       'no_content': 'No content',
+      'trash': 'Trash',
+      'empty_trash': 'Trash is empty',
+      'restore': 'Restore',
+      'delete_forever': 'Delete',
+      'empty_all': 'Empty Trash',
+      'search': 'Search...',
+      'saved': 'Saved',
+      'loved': 'Loved',
     };
     return (language == 'ar' ? ar[key] : en[key]) ?? key;
   }
@@ -52,14 +78,8 @@ class AppProvider extends ChangeNotifier {
     }
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
-      notes = (data['notes'] as List?)
-              ?.map((e) => Note.fromJson(e))
-              .toList() ??
-          [];
-      trash = (data['trash'] as List?)
-              ?.map((e) => Note.fromJson(e))
-              .toList() ??
-          [];
+      notes = (data['notes'] as List?)?.map((e) => Note.fromJson(e)).toList() ?? [];
+      trash = (data['trash'] as List?)?.map((e) => Note.fromJson(e)).toList() ?? [];
       darkMode = data['darkMode'] ?? false;
       language = data['language'] ?? 'ar';
     } catch (_) {
@@ -69,34 +89,19 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> saveData() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _key,
-      jsonEncode({
-        'notes': notes.map((e) => e.toJson()).toList(),
-        'trash': trash.map((e) => e.toJson()).toList(),
-        'darkMode': darkMode,
-        'language': language,
-      }),
-    );
+    await prefs.setString(_key, jsonEncode({
+      'notes': notes.map((e) => e.toJson()).toList(),
+      'trash': trash.map((e) => e.toJson()).toList(),
+      'darkMode': darkMode,
+      'language': language,
+    }));
   }
 
   void _addSample() {
     final today = DateTime.now().toIso8601String().split('T')[0];
     notes = [
-      Note(
-        id: _uuid.v4(),
-        title: 'مرحباً بك',
-        content: 'هذا تطبيق الملاحظات البسيط. أضف ملاحظتك الأولى!',
-        category: 'general',
-        date: today,
-      ),
-      Note(
-        id: _uuid.v4(),
-        title: 'ملاحظة ثانية',
-        content: 'يمكنك تعديل أو حذف الملاحظات.',
-        category: 'personal',
-        date: today,
-      ),
+      Note(id: _uuid.v4(), title: 'مرحباً بك', content: 'هذا تطبيق الملاحظات البسيط. أضف ملاحظتك الأولى!', date: today),
+      Note(id: _uuid.v4(), title: 'ملاحظة ثانية', content: 'يمكنك تعديل أو حذف الملاحظات.', date: today),
     ];
     saveData();
   }
@@ -171,6 +176,11 @@ class AppProvider extends ChangeNotifier {
   Future<void> setLanguage(String l) async {
     language = l;
     await saveData();
+    notifyListeners();
+  }
+
+  void setSearch(String s) {
+    searchTerm = s;
     notifyListeners();
   }
 
