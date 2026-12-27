@@ -22,7 +22,7 @@ class NotesApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
     return MaterialApp(
-      title: 'ملاحظاتي',
+      title: app.t('app_title'),
       debugShowCheckedModeBanner: false,
       themeMode: app.darkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
@@ -37,6 +37,14 @@ class NotesApp extends StatelessWidget {
       ),
       locale: Locale(app.language),
       supportedLocales: const [Locale('ar'), Locale('en')],
+      builder: (context, child) {
+        return Directionality(
+          textDirection: app.language == 'ar'
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          child: child ?? const SizedBox(),
+        );
+      },
       home: const HomeScreen(),
     );
   }
