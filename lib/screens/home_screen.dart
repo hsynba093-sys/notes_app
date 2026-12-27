@@ -13,7 +13,7 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ملاحظاتي'),
+        title: Text(app.t('app_title')),
         actions: [
           IconButton(
             icon: Icon(app.darkMode ? Icons.light_mode : Icons.dark_mode),
@@ -29,7 +29,7 @@ class HomeScreen extends StatelessWidget {
       body: app.notes.isEmpty
           ? Center(
               child: Text(
-                'لا توجد ملاحظات',
+                app.t('no_notes'),
                 style: TextStyle(color: theme.textTheme.bodySmall?.color),
               ),
             )
@@ -46,7 +46,7 @@ class HomeScreen extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     subtitle: Text(
-                      n.content.isEmpty ? 'بدون محتوى' : n.content,
+                      n.content.isEmpty ? app.t('no_content') : n.content,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -90,17 +90,17 @@ class HomeScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('ملاحظة جديدة'),
+        title: Text(app.t('add_note')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleCtrl,
-              decoration: const InputDecoration(labelText: 'العنوان'),
+              decoration: InputDecoration(labelText: app.t('title')),
             ),
             TextField(
               controller: contentCtrl,
-              decoration: const InputDecoration(labelText: 'المحتوى'),
+              decoration: InputDecoration(labelText: app.t('content')),
               maxLines: 3,
             ),
           ],
@@ -108,7 +108,7 @@ class HomeScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('إلغاء'),
+            child: Text(app.t('cancel')),
           ),
           ElevatedButton(
             onPressed: () {
@@ -122,7 +122,7 @@ class HomeScreen extends StatelessWidget {
                 Navigator.pop(context);
               }
             },
-            child: const Text('حفظ'),
+            child: Text(app.t('save')),
           ),
         ],
       ),
