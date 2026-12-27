@@ -216,12 +216,12 @@ class HomeScreen extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () {
+                          onPressed: () async {
                             final title = titleCtrl.text.trim();
                             if (title.isEmpty) return;
                             final notifyStr = notifyAt?.toIso8601String();
                             if (note == null) {
-                              app.addNote(Note(
+                              await app.addNote(Note(
                                 id: app.newId(),
                                 title: title,
                                 content: contentCtrl.text.trim(),
@@ -232,9 +232,9 @@ class HomeScreen extends StatelessWidget {
                               note.title = title;
                               note.content = contentCtrl.text.trim();
                               note.notifyAt = notifyStr;
-                              app.updateNote(note);
+                              await app.updateNote(note);
                             }
-                            Navigator.pop(ctx);
+                            if (ctx.mounted) Navigator.pop(ctx); // ✅ بعد الحفظ
                           },
                           child: Text(app.t('save')),
                         ),
