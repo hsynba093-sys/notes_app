@@ -7,6 +7,7 @@ class Note {
   bool saved;
   bool loved;
   String? deletedDate;
+  String? notifyAt; // وقت الإشعار (ISO8601) أو null
 
   Note({
     required this.id,
@@ -17,6 +18,7 @@ class Note {
     this.saved = false,
     this.loved = false,
     this.deletedDate,
+    this.notifyAt,
   });
 
   Map<String, dynamic> toJson() => {
@@ -28,6 +30,7 @@ class Note {
         'saved': saved,
         'loved': loved,
         'deletedDate': deletedDate,
+        'notifyAt': notifyAt,
       };
 
   factory Note.fromJson(Map<String, dynamic> j) => Note(
@@ -39,5 +42,6 @@ class Note {
         saved: j['saved'] ?? false,
         loved: j['loved'] ?? false,
         deletedDate: j['deletedDate'],
+        notifyAt: j['notifyAt'],
       );
 }
