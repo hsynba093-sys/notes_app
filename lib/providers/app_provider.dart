@@ -13,6 +13,31 @@ class AppProvider extends ChangeNotifier {
   bool darkMode = false;
   String language = 'ar';
 
+  // ===== الترجمة =====
+  String t(String key) {
+    final ar = {
+      'app_title': 'ملاحظاتي',
+      'add_note': 'ملاحظة جديدة',
+      'title': 'العنوان',
+      'content': 'المحتوى',
+      'cancel': 'إلغاء',
+      'save': 'حفظ',
+      'no_notes': 'لا توجد ملاحظات',
+      'no_content': 'بدون محتوى',
+    };
+    final en = {
+      'app_title': 'My Notes',
+      'add_note': 'New Note',
+      'title': 'Title',
+      'content': 'Content',
+      'cancel': 'Cancel',
+      'save': 'Save',
+      'no_notes': 'No notes',
+      'no_content': 'No content',
+    };
+    return (language == 'ar' ? ar[key] : en[key]) ?? key;
+  }
+
   Future<void> init() async {
     await loadData();
     notifyListeners();
