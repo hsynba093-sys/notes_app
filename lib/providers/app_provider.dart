@@ -126,7 +126,7 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> addNote(Note n) async {
     notes.add(n);
-    await saveData(); // ✅ حفظ أولاً
+    await saveData();
     await _scheduleIfNeeded(n);
     notifyListeners();
   }
@@ -135,7 +135,7 @@ class AppProvider extends ChangeNotifier {
     final i = notes.indexWhere((e) => e.id == n.id);
     if (i != -1) {
       notes[i] = n;
-      await saveData(); // ✅ حفظ أولاً
+      await saveData();
       await _scheduleIfNeeded(n);
       notifyListeners();
     }
