@@ -15,6 +15,7 @@ workflows:
           cd /tmp/temp_project
           flutter pub get
           sed -i 's/android:label="notes_app"/android:label="ملاحظاتي"/g' android/app/src/main/AndroidManifest.xml || true
+          sed -i 's/<uses-permission android:name="android.permission.INTERNET"\/>/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"\/>/g' android/app/src/main/AndroidManifest.xml || true
       - name: Build APK
         script: |
           cd /tmp/temp_project
