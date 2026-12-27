@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../models/note.dart';
+import '../services/notification_service.dart';
 
 class AppProvider extends ChangeNotifier {
   static const _key = 'notes_app_data';
@@ -17,9 +18,11 @@ class AppProvider extends ChangeNotifier {
   List<Note> get filteredNotes {
     if (searchTerm.trim().isEmpty) return notes;
     final term = searchTerm.toLowerCase();
-    return notes.where((n) =>
-      n.title.toLowerCase().contains(term) ||
-      n.content.toLowerCase().contains(term)).toList();
+    return notes
+        .where((n) =>
+            n.title.toLowerCase().contains(term) ||
+            n.content.toLowerCase().contains(term))
+        .toList();
   }
 
   String t(String key) {
@@ -39,8 +42,10 @@ class AppProvider extends ChangeNotifier {
       'delete_forever': 'حذف نهائي',
       'empty_all': 'تفريغ السلة',
       'search': 'ابحث...',
-      'saved': 'المحفوظة',
-      'loved': 'المفضلة',
+      'notify': 'تذكير',
+      'notify_none': 'بدون تذكير',
+      'notify_set': 'وقت التذكير',
+      'pick_time': 'اختر وقت التذكير',
     };
     final en = {
       'app_title': 'My Notes',
@@ -58,8 +63,10 @@ class AppProvider extends ChangeNotifier {
       'delete_forever': 'Delete',
       'empty_all': 'Empty Trash',
       'search': 'Search...',
-      'saved': 'Saved',
-      'loved': 'Loved',
+      'notify': 'Remind',
+      'notify_none': 'No reminder',
+      'notify_set': 'Reminder time',
+      'pick_time': 'Pick reminder time',
     };
     return (language == 'ar' ? ar[key] : en[key]) ?? key;
   }
@@ -89,25 +96,39 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> saveData() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode({
-      'notes': notes.map((e) => e.toJson()).toList(),
-      'trash': trash.map((e) => e.toJson()).toList(),
-      'darkMode': darkMode,
-      'language': language,
-    }));
+    await prefs.setString(
+      _key,
+      jsonEncode({
+        'notes': notes.map((e) => e.toJson()).toList(),
+        'trash': trash.map((e) => e.toJson()).toList(),
+        'darkMode': darkMode,
+        'language': language,
+      }),
+    );
   }
 
   void _addSample() {
     final today = DateTime.now().toIso8601String().split('T')[0];
     notes = [
-      Note(id: _uuid.v4(), title: 'مرحباً بك', content: 'هذا تطبيق الملاحظات البسيط. أضف ملاحظتك الأولى!', date: today),
-      Note(id: _uuid.v4(), title: 'ملاحظة ثانية', content: 'يمكنك تعديل أو حذف الملاحظات.', date: today),
+      Note(
+        id: _uuid.v4(),
+        title: 'مرحباً بك',
+        content: 'هذا تطبيق الملاحظات البسيط. أضف ملاحظتك الأولى!',
+        date: today,
+      ),
+      Note(
+        id: _uuid.v4(),
+        title: 'ملاحظة ثانية',
+        content: 'يمكنك تعديل أو حذف الملاحظات.',
+        date: today,
+      ),
     ];
     saveData();
   }
 
   Future<void> addNote(Note n) async {
     notes.add(n);
+    await _scheduleIfNeeded(n);
     await saveData();
     notifyListeners();
   }
@@ -116,9 +137,26 @@ class AppProvider extends ChangeNotifier {
     final i = notes.indexWhere((e) => e.id == n.id);
     if (i != -1) {
       notes[i] = n;
+      await _scheduleIfNeeded(n);
       await saveData();
       notifyListeners();
     }
+  }
+
+  Future<void> _scheduleIfNeeded(Note n) async {
+    if (n.notifyAt != null && n.notifyAt!.isNotEmpty) {
+      final dt = DateTime.tryParse(n.notifyAt!);
+      if (dt != null && dt.isAfter(DateTime.now())) {
+        await NotificationService.schedule(
+          id: n.id.hashCode,
+          title: n.title,
+          body: n.content.isEmpty ? 'تذكير بملاحظة' : n.content,
+          when: dt,
+        );
+        return;
+      }
+    }
+    await NotificationService.cancel(n.id.hashCode);
   }
 
   Future<void> moveToTrash(String id) async {
@@ -127,6 +165,7 @@ class AppProvider extends ChangeNotifier {
     final n = notes.removeAt(i);
     n.deletedDate = DateTime.now().toString();
     trash.add(n);
+    await NotificationService.cancel(n.id.hashCode);
     await saveData();
     notifyListeners();
   }
@@ -143,11 +182,15 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> deletePermanently(String id) async {
     trash.removeWhere((e) => e.id == id);
+    await NotificationService.cancel(id.hashCode);
     await saveData();
     notifyListeners();
   }
 
   Future<void> emptyTrash() async {
+    for (final n in trash) {
+      await NotificationService.cancel(n.id.hashCode);
+    }
     trash.clear();
     await saveData();
     notifyListeners();
