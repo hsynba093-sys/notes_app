@@ -12,10 +12,7 @@ workflows:
           rm -rf /tmp/temp_project/lib
           cp -r lib /tmp/temp_project/lib
           cp pubspec.yaml /tmp/temp_project/pubspec.yaml
-          
-          # استخدم AndroidManifest من المستودع
           cp -f android/app/src/main/AndroidManifest.xml /tmp/temp_project/android/app/src/main/AndroidManifest.xml
-          
           cd /tmp/temp_project
 
           cat > android/app/build.gradle.kts << 'EOF'
