@@ -7,8 +7,10 @@ import 'services/notification_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NotificationService.init();
+
   final provider = AppProvider();
   await provider.init();
+
   runApp(
     ChangeNotifierProvider.value(
       value: provider,
@@ -24,7 +26,6 @@ class NotesApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
     return MaterialApp(
-      key: ValueKey(app.language), // إعادة بناء كاملة عند تغيير اللغة
       title: app.t('app_title'),
       debugShowCheckedModeBanner: false,
       themeMode: app.darkMode ? ThemeMode.dark : ThemeMode.light,
