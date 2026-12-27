@@ -13,11 +13,13 @@ class NotificationService {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings();
     const settings = InitializationSettings(android: android, iOS: ios);
+
     await _plugin.initialize(settings);
 
     final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
+
     await androidPlugin?.requestNotificationsPermission();
     await androidPlugin?.requestExactAlarmsPermission();
   }
@@ -28,12 +30,13 @@ class NotificationService {
     required String body,
     required DateTime when,
   }) async {
-    final tzTime = tz.TZDateTime.from(when, tz.local);
+    final scheduled = tz.TZDateTime.from(when, tz.local);
+
     await _plugin.zonedSchedule(
       id,
       title,
       body,
-      tzTime,
+      scheduled,
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'notes_channel',
