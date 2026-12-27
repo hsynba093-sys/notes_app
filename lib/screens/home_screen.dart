@@ -234,7 +234,7 @@ class HomeScreen extends StatelessWidget {
                               note.notifyAt = notifyStr;
                               await app.updateNote(note);
                             }
-                            if (ctx.mounted) Navigator.pop(ctx); // ✅ بعد الحفظ
+                            if (ctx.mounted) Navigator.pop(ctx);
                           },
                           child: Text(app.t('save')),
                         ),
