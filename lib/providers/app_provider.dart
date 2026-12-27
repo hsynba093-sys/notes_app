@@ -1,1 +1,158 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+import '../models/note.dart';
 
+class AppProvider extends ChangeNotifier {
+  static const _key = 'notes_app_data';
+  final _uuid = const Uuid();
+
+  List<Note> notes = [];
+  List<Note> trash = [];
+  bool darkMode = false;
+  String language = 'ar';
+
+  Future<void> init() async {
+    await loadData();
+    notifyListeners();
+  }
+
+  Future<void> loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_key);
+    if (raw == null || raw.isEmpty) {
+      _addSample();
+      return;
+    }
+    try {
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      notes = (data['notes'] as List?)
+              ?.map((e) => Note.fromJson(e))
+              .toList() ??
+          [];
+      trash = (data['trash'] as List?)
+              ?.map((e) => Note.fromJson(e))
+              .toList() ??
+          [];
+      darkMode = data['darkMode'] ?? false;
+      language = data['language'] ?? 'ar';
+    } catch (_) {
+      _addSample();
+    }
+  }
+
+  Future<void> saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _key,
+      jsonEncode({
+        'notes': notes.map((e) => e.toJson()).toList(),
+        'trash': trash.map((e) => e.toJson()).toList(),
+        'darkMode': darkMode,
+        'language': language,
+      }),
+    );
+  }
+
+  void _addSample() {
+    final today = DateTime.now().toIso8601String().split('T')[0];
+    notes = [
+      Note(
+        id: _uuid.v4(),
+        title: 'مرحباً بك',
+        content: 'هذا تطبيق الملاحظات البسيط. أضف ملاحظتك الأولى!',
+        category: 'general',
+        date: today,
+      ),
+      Note(
+        id: _uuid.v4(),
+        title: 'ملاحظة ثانية',
+        content: 'يمكنك تعديل أو حذف الملاحظات.',
+        category: 'personal',
+        date: today,
+      ),
+    ];
+    saveData();
+  }
+
+  Future<void> addNote(Note n) async {
+    notes.add(n);
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> updateNote(Note n) async {
+    final i = notes.indexWhere((e) => e.id == n.id);
+    if (i != -1) {
+      notes[i] = n;
+      await saveData();
+      notifyListeners();
+    }
+  }
+
+  Future<void> moveToTrash(String id) async {
+    final i = notes.indexWhere((e) => e.id == id);
+    if (i == -1) return;
+    final n = notes.removeAt(i);
+    n.deletedDate = DateTime.now().toString();
+    trash.add(n);
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> restoreFromTrash(String id) async {
+    final i = trash.indexWhere((e) => e.id == id);
+    if (i == -1) return;
+    final n = trash.removeAt(i);
+    n.deletedDate = null;
+    notes.add(n);
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> deletePermanently(String id) async {
+    trash.removeWhere((e) => e.id == id);
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> emptyTrash() async {
+    trash.clear();
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> toggleSaved(String id) async {
+    final n = notes.firstWhere((e) => e.id == id);
+    n.saved = !n.saved;
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> toggleLoved(String id) async {
+    final n = notes.firstWhere((e) => e.id == id);
+    n.loved = !n.loved;
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> setDarkMode(bool v) async {
+    darkMode = v;
+    await saveData();
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String l) async {
+    language = l;
+    await saveData();
+    notifyListeners();
+  }
+
+  String getTodayDate() {
+    final n = DateTime.now();
+    return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+  }
+
+  String newId() => _uuid.v4();
+}
