@@ -4,14 +4,9 @@ import '../providers/app_provider.dart';
 import '../models/note.dart';
 import 'trash_screen.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
@@ -43,8 +38,10 @@ class _HomeScreenState extends State<HomeScreen> {
           Padding(
             padding: const EdgeInsets.all(12),
             child: TextField(
-              key: ValueKey('search_${app.language}'),
               onChanged: (v) => app.setSearch(v),
+              textDirection: app.language == 'ar'
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
               decoration: InputDecoration(
                 hintText: app.t('search'),
                 prefixIcon: const Icon(Icons.search),
@@ -65,13 +62,19 @@ class _HomeScreenState extends State<HomeScreen> {
                       return Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
-                          onLongPress: () => _showAddDialog(app, note: n),
+                          onLongPress: () => _showAddDialog(context, app, note: n),
                           title: Text(
                             n.title,
+                            textDirection: app.language == 'ar'
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           subtitle: Text(
                             n.content.isEmpty ? app.t('no_content') : n.content,
+                            textDirection: app.language == 'ar'
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -109,13 +112,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddDialog(app),
+        onPressed: () => _showAddDialog(context, app),
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  void _showAddDialog(AppProvider app, {Note? note}) {
+  void _showAddDialog(BuildContext context, AppProvider app, {Note? note}) {
     final titleCtrl = TextEditingController(text: note?.title ?? '');
     final contentCtrl = TextEditingController(text: note?.content ?? '');
     DateTime? notifyAt =
@@ -166,11 +169,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: titleCtrl,
+                    textDirection: app.language == 'ar'
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
                     decoration: InputDecoration(labelText: app.t('title')),
                   ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: contentCtrl,
+                    textDirection: app.language == 'ar'
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
                     decoration: InputDecoration(labelText: app.t('content')),
                     maxLines: 3,
                   ),
@@ -210,8 +219,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           onPressed: () {
                             final title = titleCtrl.text.trim();
                             if (title.isEmpty) return;
-                            final notifyStr =
-                                notifyAt?.toIso8601String();
+                            final notifyStr = notifyAt?.toIso8601String();
                             if (note == null) {
                               app.addNote(Note(
                                 id: app.newId(),
