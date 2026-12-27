@@ -63,6 +63,14 @@ workflows:
           }
           EOF
 
+          # توحيد JVM target في كل المكتبات
+          cat >> android/gradle.properties << 'EOF'
+          org.gradle.jvmargs=-Xmx4G
+          android.useAndroidX=true
+          android.enableJetifier=true
+          kotlin.jvm.target.validation.mode=warning
+          EOF
+
           flutter pub get
       - name: Build APK
         script: |
