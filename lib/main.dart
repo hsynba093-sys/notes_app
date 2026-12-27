@@ -7,12 +7,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final provider = AppProvider();
   await provider.init();
-  runApp(
-    ChangeNotifierProvider.value(
-      value: provider,
-      child: const NotesApp(),
-    ),
-  );
+  runApp(ChangeNotifierProvider.value(
+    value: provider,
+    child: const NotesApp(),
+  ));
 }
 
 class NotesApp extends StatelessWidget {
@@ -37,14 +35,10 @@ class NotesApp extends StatelessWidget {
       ),
       locale: Locale(app.language),
       supportedLocales: const [Locale('ar'), Locale('en')],
-      builder: (context, child) {
-        return Directionality(
-          textDirection: app.language == 'ar'
-              ? TextDirection.rtl
-              : TextDirection.ltr,
-          child: child ?? const SizedBox(),
-        );
-      },
+      builder: (context, child) => Directionality(
+        textDirection: app.language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        child: child ?? const SizedBox(),
+      ),
       home: const HomeScreen(),
     );
   }
