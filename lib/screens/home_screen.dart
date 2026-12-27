@@ -4,13 +4,17 @@ import '../providers/app_provider.dart';
 import '../models/note.dart';
 import 'trash_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
   Widget build(BuildContext context) {
     final app = context.watch<AppProvider>();
-    final theme = Theme.of(context);
     final list = app.filteredNotes;
 
     return Scaffold(
@@ -27,8 +31,10 @@ class HomeScreen extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.delete_outline),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const TrashScreen())),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TrashScreen()),
+            ),
           ),
         ],
       ),
@@ -37,6 +43,7 @@ class HomeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(12),
             child: TextField(
+              key: ValueKey('search_${app.language}'),
               onChanged: (v) => app.setSearch(v),
               decoration: InputDecoration(
                 hintText: app.t('search'),
@@ -58,9 +65,11 @@ class HomeScreen extends StatelessWidget {
                       return Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
-                          onLongPress: () => _showAddDialog(context, app, note: n),
-                          title: Text(n.title,
-                              style: const TextStyle(fontWeight: FontWeight.w800)),
+                          onLongPress: () => _showAddDialog(app, note: n),
+                          title: Text(
+                            n.title,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
                           subtitle: Text(
                             n.content.isEmpty ? app.t('no_content') : n.content,
                             maxLines: 2,
@@ -69,6 +78,9 @@ class HomeScreen extends StatelessWidget {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (n.notifyAt != null)
+                                const Icon(Icons.notifications_active,
+                                    size: 16, color: Colors.orange),
                               IconButton(
                                 icon: Icon(
                                   n.saved ? Icons.bookmark : Icons.bookmark_border,
@@ -97,77 +109,134 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddDialog(context, app),
+        onPressed: () => _showAddDialog(app),
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  void _showAddDialog(BuildContext context, AppProvider app, {Note? note}) {
+  void _showAddDialog(AppProvider app, {Note? note}) {
     final titleCtrl = TextEditingController(text: note?.title ?? '');
     final contentCtrl = TextEditingController(text: note?.content ?? '');
+    DateTime? notifyAt =
+        note?.notifyAt != null ? DateTime.tryParse(note!.notifyAt!) : null;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 16, right: 16, top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(note == null ? app.t('add_note') : app.t('edit_note'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
-              TextField(
-                controller: titleCtrl,
-                decoration: InputDecoration(labelText: app.t('title')),
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            Future<void> pickTime() async {
+              final now = DateTime.now();
+              final date = await showDatePicker(
+                context: ctx,
+                initialDate: notifyAt ?? now,
+                firstDate: now,
+                lastDate: now.add(const Duration(days: 365)),
+              );
+              if (date == null) return;
+              if (!ctx.mounted) return;
+              final time = await showTimePicker(
+                context: ctx,
+                initialTime: TimeOfDay.fromDateTime(notifyAt ?? now),
+              );
+              if (time == null) return;
+              setSheetState(() {
+                notifyAt =
+                    DateTime(date.year, date.month, date.day, time.hour, time.minute);
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
               ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: contentCtrl,
-                decoration: InputDecoration(labelText: app.t('content')),
-                maxLines: 3,
-              ),
-              const SizedBox(height: 12),
-              Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Text(app.t('cancel')),
-                    ),
+                  Text(
+                    note == null ? app.t('add_note') : app.t('edit_note'),
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        final title = titleCtrl.text.trim();
-                        if (title.isEmpty) return;
-                        if (note == null) {
-                          app.addNote(Note(
-                            id: app.newId(),
-                            title: title,
-                            content: contentCtrl.text.trim(),
-                            date: app.getTodayDate(),
-                          ));
-                        } else {
-                          note.title = title;
-                          note.content = contentCtrl.text.trim();
-                          app.updateNote(note);
-                        }
-                        Navigator.pop(ctx);
-                      },
-                      child: Text(app.t('save')),
-                    ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: InputDecoration(labelText: app.t('title')),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: contentCtrl,
+                    decoration: InputDecoration(labelText: app.t('content')),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: pickTime,
+                          icon: const Icon(Icons.notifications),
+                          label: Text(
+                            notifyAt == null
+                                ? app.t('notify_none')
+                                : '${notifyAt!.year}/${notifyAt!.month}/${notifyAt!.day} ${notifyAt!.hour.toString().padLeft(2, '0')}:${notifyAt!.minute.toString().padLeft(2, '0')}',
+                          ),
+                        ),
+                      ),
+                      if (notifyAt != null)
+                        IconButton(
+                          icon: const Icon(Icons.clear, color: Colors.red),
+                          onPressed: () => setSheetState(() => notifyAt = null),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: Text(app.t('cancel')),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final title = titleCtrl.text.trim();
+                            if (title.isEmpty) return;
+                            final notifyStr =
+                                notifyAt?.toIso8601String();
+                            if (note == null) {
+                              app.addNote(Note(
+                                id: app.newId(),
+                                title: title,
+                                content: contentCtrl.text.trim(),
+                                date: app.getTodayDate(),
+                                notifyAt: notifyStr,
+                              ));
+                            } else {
+                              note.title = title;
+                              note.content = contentCtrl.text.trim();
+                              note.notifyAt = notifyStr;
+                              app.updateNote(note);
+                            }
+                            Navigator.pop(ctx);
+                          },
+                          child: Text(app.t('save')),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
